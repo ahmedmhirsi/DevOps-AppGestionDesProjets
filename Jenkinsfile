@@ -72,6 +72,32 @@ pipeline {
             }
         }
 
+        stage('Build Docker Image') {
+            steps {
+                dir('backend') {
+                    sh 'docker build -t studentmang-app .'
+                    sh 'docker images studentmang-app'
+                }
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKERHUB_USER',
+                    passwordVariable: 'DOCKERHUB_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKERHUB_PASS" | docker login -u "$DOCKERHUB_USER" --password-stdin
+                        docker tag studentmang-app:latest "$DOCKERHUB_USER/studentmang-app:latest"
+                        docker push "$DOCKERHUB_USER/studentmang-app:latest"
+                        docker logout
+                    '''
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
                 withCredentials([usernamePassword(
@@ -156,7 +182,7 @@ pipeline {
 
     post {
         success {
-            echo 'CI/CD Pipeline completed successfully! Backend JAR archived and deployed on port 8082.'
+            echo 'CI/CD Pipeline completed successfully! Backend JAR archived, Docker image built/pushed, and deployed on port 8082.'
         }
         failure {
             echo 'CI/CD Pipeline failed. Check the stage logs and test reports.'
