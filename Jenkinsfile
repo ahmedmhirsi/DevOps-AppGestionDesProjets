@@ -51,6 +51,25 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube local') {
+                    withCredentials([string(
+                        credentialsId: 'sonar-token',
+                        variable: 'SONAR_TOKEN'
+                    )]) {
+                        dir('backend') {
+                            sh '''
+                                ./mvnw sonar:sonar \
+                                  -Dsonar.projectKey=DevOps-AppGestionDesProjets \
+                                  -Dsonar.token="$SONAR_TOKEN"
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+
         stage('Package') {
             steps {
                 withCredentials([usernamePassword(
