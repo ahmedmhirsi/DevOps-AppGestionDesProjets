@@ -21,6 +21,7 @@ public class Entreprise {
     private String adresse;
 
     @JsonIgnore
+    @Builder.Default
     @OneToMany(mappedBy = "entreprise", fetch = FetchType.LAZY)
     private List<Equipe> equipes = new ArrayList<>();
 }

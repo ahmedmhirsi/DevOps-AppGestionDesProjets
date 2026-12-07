@@ -19,10 +19,12 @@ public class Projet {
     private String sujet;
 
     @JsonIgnore
+    @Builder.Default
     @ManyToMany(mappedBy = "projets")
     private List<Equipe> equipes = new ArrayList<>();
 
     @JsonIgnore
+    @Builder.Default
     @OneToMany(mappedBy = "projet", fetch = FetchType.LAZY)
     private List<ProjetDetaille> projetsDetailles = new ArrayList<>();
 }

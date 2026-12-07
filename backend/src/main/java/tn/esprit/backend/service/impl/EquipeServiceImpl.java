@@ -16,9 +16,9 @@ import java.util.List;
 @AllArgsConstructor
 public class EquipeServiceImpl implements IEquipeService {
 
-    EquipeRepository equipeRepository;
-    EntrepriseRepository entrepriseRepository;
-    ProjetRepository projetRepository;
+    private final EquipeRepository equipeRepository;
+    private final EntrepriseRepository entrepriseRepository;
+    private final ProjetRepository projetRepository;
 
     @Override
     public Equipe addEquipe(Equipe equipe) {
@@ -52,16 +52,20 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new IllegalArgumentException("Equipe not found: " + equipeId));
+        Entreprise entreprise = entrepriseRepository.findById(entrepriseId)
+                .orElseThrow(() -> new IllegalArgumentException("Entreprise not found: " + entrepriseId));
         equipe.setEntreprise(entreprise);
         return equipeRepository.save(equipe);
     }
 
     @Override
     public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        Equipe equipe = equipeRepository.findById(equipeId)
+                .orElseThrow(() -> new IllegalArgumentException("Equipe not found: " + equipeId));
+        Projet projet = projetRepository.findById(projetId)
+                .orElseThrow(() -> new IllegalArgumentException("Projet not found: " + projetId));
         equipe.getProjets().add(projet);
         return equipeRepository.save(equipe);
     }

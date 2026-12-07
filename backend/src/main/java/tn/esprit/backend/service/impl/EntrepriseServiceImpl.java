@@ -12,7 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 public class EntrepriseServiceImpl implements IEntrepriseService {
 
-    EntrepriseRepository entrepriseRepository;
+    private final EntrepriseRepository entrepriseRepository;
 
     @Override
     public Entreprise addEntreprise(Entreprise entreprise) {

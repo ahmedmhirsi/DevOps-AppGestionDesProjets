@@ -12,7 +12,7 @@ import java.util.List;
 @AllArgsConstructor
 public class ProjetServiceImpl implements IProjetService {
 
-    ProjetRepository projetRepository;
+    private final ProjetRepository projetRepository;
 
     @Override
     public Projet addProjet(Projet projet) {
