@@ -6,6 +6,11 @@ pipeline {
         maven 'Maven3'
     }
 
+    environment {
+        DOCKER_IMAGE = 'mhirsiahmed/devops-backend'
+        IMAGE_TAG    = '1.0.0'
+    }
+
     options {
         timeout(time: 60, unit: 'MINUTES')
         timestamps()
@@ -50,6 +55,38 @@ pipeline {
             steps {
                 archiveArtifacts artifacts: 'backend/target/*.jar', allowEmptyArchive: false, fingerprint: true
                 echo 'Artifact archived'
+            }
+        }
+
+        stage('Docker Image Build') {
+            steps {
+                dir('backend') {
+                    bat "docker build -t ${DOCKER_IMAGE}:${IMAGE_TAG} -t ${DOCKER_IMAGE}:latest ."
+                    bat "docker images ${DOCKER_IMAGE}"
+                }
+                echo 'Docker image built successfully'
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    bat '''
+                        @echo off
+                        echo %DOCKER_PASS%| docker login -u %DOCKER_USER% --password-stdin
+                        if errorlevel 1 exit /b 1
+                        docker push %DOCKER_IMAGE%:%IMAGE_TAG%
+                        if errorlevel 1 exit /b 1
+                        docker push %DOCKER_IMAGE%:latest
+                        if errorlevel 1 exit /b 1
+                        docker logout
+                    '''
+                }
+                echo 'Docker image pushed to Docker Hub successfully'
             }
         }
     }
