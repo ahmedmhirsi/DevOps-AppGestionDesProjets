@@ -1,0 +1,10 @@
+target/
+backend/
+.git/
+.gitignore
+.gitattributes
+.mvn/
+mvnw
+mvnw.cmd
+*.md
+*.log
