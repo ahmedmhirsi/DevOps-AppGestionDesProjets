@@ -1,10 +1,9 @@
 pipeline {
-    agent { label 'windows' }
+    agent any
 
-    environments {
-        JAVA_HOME = tool name: 'JDK21', type: 'jdk'
-        MAVEN_HOME = tool name: 'Maven3'
-        PATH = "${env.PATH}:${env.MAVEN_HOME}/bin:${env.JAVA_HOME}/bin"
+    tools {
+        jdk 'JDK21'
+        maven 'Maven3'
     }
 
     options {
@@ -22,28 +21,34 @@ pipeline {
 
         stage('Clean') {
             steps {
-                sh 'mvn clean'
+                dir('backend') {
+                    bat 'mvn clean'
+                }
                 echo 'Clean completed successfully'
             }
         }
 
         stage('Test') {
             steps {
-                sh 'mvn test'
+                dir('backend') {
+                    bat 'mvn test'
+                }
                 echo 'Test completed successfully'
             }
         }
 
         stage('Package') {
             steps {
-                sh 'mvn package -DskipTests'
+                dir('backend') {
+                    bat 'mvn package -DskipTests'
+                }
                 echo 'Package completed successfully'
             }
         }
 
         stage('Archive') {
             steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', allowEmptyArchive: false
+                archiveArtifacts artifacts: 'backend/target/*.jar', allowEmptyArchive: false, fingerprint: true
                 echo 'Artifact archived'
             }
         }
