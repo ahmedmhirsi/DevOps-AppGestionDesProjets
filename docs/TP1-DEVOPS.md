@@ -159,41 +159,40 @@ Le pipeline a été exécuté manuellement via **Build Now** sur `http://localho
 
 ---
 
-## 9. Webhook GitHub, tunnel `ngrok` et limitation constatée
+## 9. Webhook GitHub et tunnel `ngrok`
 
-### 9.1 Éléments préparés et vérifiés
+### 9.1 Configuration vérifiée
 
-- Endpoint webhook Jenkins attendu : `http://localhost:8080/github-webhook/`
+- Endpoint webhook Jenkins local : `http://localhost:8080/github-webhook/`
 - Côté Jenkins : l'option `GitHub hook trigger for GITScm polling` est activée sur le job `DevOps-AppGestionDesProjets`.
-- Côté GitHub (`https://github.com/ahmedmhirsi/DevOps-AppGestionDesProjets/settings/hooks`) : **0 webhook** configuré à ce stade.
-- Côté client tunnel : le binaire officiel `ngrok` (`3.39.17`) a été installé dans `D:\devops\ngrok.exe` et sa configuration locale (`%LOCALAPPDATA%\ngrok\ngrok.yml`) a été validée par `ngrok config check`.
+- Tunnel `ngrok` (`3.39.17`) actif :
+  - Commande : `D:\devops\ngrok.exe http 8080`
+  - URL publique active : `https://compare-dreamt-chosen.ngrok-free.dev`
+  - Redirection : `https://compare-dreamt-chosen.ngrok-free.dev -> http://localhost:8080`
+- Webhook GitHub configuré (`https://github.com/ahmedmhirsi/DevOps-AppGestionDesProjets/settings/hooks`) :
+  - **ID du webhook** : `728981190`
+  - **Payload URL** : `https://compare-dreamt-chosen.ngrok-free.dev/github-webhook/`
+  - **Content type** : `application/json`
+  - **SSL verification** : Activée
+  - **Événement** : *Just the push event*
+  - **Statut** : Actif (`Last delivery was successful.`)
 
-### 9.2 Blocage TLS empêchant le démarrage du tunnel `ngrok` (en attente)
+### 9.2 Incident initial résolu (TLS Kaspersky)
 
-Lors de l'exécution de `D:\devops\ngrok.exe http 8080`, la connexion vers `connect.ngrok-agent.com:443` échoue systématiquement avec l'erreur suivante :
+Lors des premiers essais, `ngrok` échouait à se connecter à `connect.ngrok-agent.com:443` en raison de l'inspection HTTPS locale par **Kaspersky Endpoint Security** (`KES.12.5.0`, tâche `httpscan`), qui injectait un certificat contenant une extension X.509 dupliquée (`OID 2.5.29.35`). Après correction par l'utilisateur, le tunnel `ngrok` est passé en statut `online` et a pu relayer le trafic GitHub vers Jenkins.
 
-```text
-lvl=eror msg="failed to reconnect session" obj=tunnels.session err="failed to send authentication request: tls: failed to parse certificate from server: x509: certificate contains duplicate extension with OID \"2.5.29.35\""
-```
+### 9.3 Livraison webhook initiale (`ping`) vérifiée
 
-**Diagnostic technique vérifié** :
+- **Delivery ID** : `1e85d5e2-ff01-11f1-9397-348005449cb8`
+- **Événement** : `ping`
+- **Date** : `2026-12-23 19:46:14` (`Wed, 23 Dec 2026 18:46:10 GMT`)
+- **Code HTTP** : **`200`**
+- **Durée** : `4,03 s`
+- **En-tête serveur** : `Server: Jetty(12.1.14)` (`Content-Length: 0`, `X-Content-Type-Options: nosniff`)
 
-1. **Inspection HTTPS locale par Kaspersky Endpoint Security (`KES.12.5.0`, services `AVP.KES.21.17` et tâche `httpscan` actifs)** :
-   - Le certificat présenté localement pour `connect.ngrok-agent.com` a pour émetteur `CN=Kaspersky Endpoint Security Personal Certification Authority, O=AO Kaspersky Lab`.
-   - Ce certificat contient **deux extensions X.509 avec le même OID `2.5.29.35`** (*Authority Key Identifier*), ce que le parseur TLS Go (`crypto/x509`) intégré à `ngrok` rejette immédiatement avant l'ouverture de session.
-   - Ce même certificat porte les dates `NotBefore: 12/30/2025` / `NotAfter: 12/31/2025`.
-2. **Horloge et synchronisation Windows** :
-   - Date système relevée : `2026-12-23 19:25:07` (`W. Central Africa Standard Time`, UTC+1).
-   - Le service `w32time` est arrêté (`Stopped`, `StartType: Manual` ; `w32tm /query /status` retourne `0x80070426`).
-3. **Contraintes de sécurité respectées** :
-   - La session courante n'a pas les droits administrateur (`IsAdmin=False`) et aucune règle de protection Kaspersky n'a été contournée ni désactivée globalement.
-   - L'utilisation d'une solution alternative telle que Cloudflare Tunnel n'a pas été retenue conformément à la consigne demandant explicitement `ngrok`.
+### 9.4 Test de déclenchement automatique sur `git push`
 
-### 9.3 État des tâches webhook / déclenchement automatique
-
-- **Livraison de webhook GitHub** : **En attente** (aucun webhook public fonctionnel tant que le tunnel `ngrok` est bloqué par l'inspection TLS locale).
-- **Déclenchement automatique après `git push`** : **En attente** (non testé sans livraison webhook fonctionnelle).
-- **Action requise ultérieurement pour lever le blocage** : avec autorisation administrateur dans Kaspersky Endpoint Security, ajouter une exclusion ciblée (*Ne pas analyser le trafic chiffré*) uniquement pour `D:\devops\ngrok.exe` ou `connect.ngrok-agent.com`, resynchroniser l'horloge Windows (`w32time`), démarrer `ngrok http 8080`, configurer le webhook `https://<domaine-ngrok>/github-webhook/` dans GitHub (*Push events*, `application/json`), vérifier une livraison `200 OK`, puis pousser un commit de test pour confirmer le build `#2` automatique.
+*(En cours de vérification suite au push de cette mise à jour sur `feat/jenkins-ci-cd`.)*
 
 ---
 
@@ -206,7 +205,7 @@ lvl=eror msg="failed to reconnect session" obj=tunnels.session err="failed to se
 - [x] Build Jenkins réel `#1` terminé avec succès (`SUCCESS`, `1 min 23 sec`)
 - [x] Les 5 stages réussis (tests JUnit H2 : `1/1` passé)
 - [x] Artefact JAR archivé et accessible (`backend/target/backend-1.0.0.jar`, `49,97 MiB`)
-- [ ] Webhook GitHub configuré avec URL publique `ngrok` *(en attente — bloqué par inspection TLS Kaspersky OID `2.5.29.35`)*
-- [ ] Livraison webhook GitHub vérifiée (`200 OK`) *(en attente)*
-- [ ] Déclenchement automatique d'un build Jenkins suite à un `git push` *(en attente)*
+- [x] Webhook GitHub configuré avec URL publique `ngrok` (`728981190`)
+- [x] Livraison webhook GitHub vérifiée (`ping` HTTP `200`)
+- [ ] Déclenchement automatique d'un build Jenkins suite à un `git push` *(en cours de test)*
 - [x] Documentation `docs/TP1-DEVOPS.md` mise à jour avec les preuves réelles vérifiées
