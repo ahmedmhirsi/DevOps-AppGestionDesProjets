@@ -190,9 +190,36 @@ Lors des premiers essais, `ngrok` échouait à se connecter à `connect.ngrok-ag
 - **Durée** : `4,03 s`
 - **En-tête serveur** : `Server: Jetty(12.1.14)` (`Content-Length: 0`, `X-Content-Type-Options: nosniff`)
 
-### 9.4 Test de déclenchement automatique sur `git push`
+### 9.4 Test de déclenchement automatique sur `git push` (Build `#2`) — VÉRIFIÉ
 
-*(En cours de vérification suite au push de cette mise à jour sur `feat/jenkins-ci-cd`.)*
+Un commit de test réel (`3e996a5` — `docs(tp1): document ngrok webhook setup and ping delivery`) a été poussé sur `origin/feat/jenkins-ci-cd` afin de valider la chaîne complète de bout en bout.
+
+#### Livraison du webhook `push` côté GitHub
+
+- **Delivery ID** : `8fb300be-ff01-11f1-8cae-64f35b534ab4`
+- **Événement** : `push` (commit `3e996a53d2275212b7d7bcee47cdd62bb51dc1b4`)
+- **Date** : `2026-12-23 19:49:21` (`Wed, 23 Dec 2026 18:49:20 GMT`)
+- **Code HTTP** : **`200`** (`Server: Jetty(12.1.14)`)
+- **Durée** : `0,97 s`
+
+#### Exécution automatique Jenkins Build `#2`
+
+- **URL du build** : `http://localhost:8080/job/DevOps-AppGestionDesProjets/2/`
+- **Cause de déclenchement** : `Started by GitHub push by ahmedmhirsi`
+- **Démarrage** : 23 décembre 2026 à `19:49:30`
+- **Durée totale** : `1 min 15 sec`
+- **Statut final** : **`SUCCESS`** (`Finished: SUCCESS`)
+- **Commit vérifié** : `3e996a53d2275212b7d7bcee47cdd62bb51dc1b4` (`refs/remotes/origin/feat/jenkins-ci-cd`)
+- **Résultat des 5 stages** :
+  1. `Checkout` : **SUCCESS** (`19:49:43`)
+  2. `Clean` : **SUCCESS** (`mvn clean`, `1.700 s`)
+  3. `Test` : **SUCCESS** (`mvn test`, `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`, `32.316 s`)
+  4. `Package` : **SUCCESS** (`mvn package -DskipTests`, `9.379 s`)
+  5. `Archive` : **SUCCESS** (`archiveArtifacts`, terminé à `19:50:45`, suivi de `cleanWs` en post-action)
+- **Artefact archivé Build `#2`** :
+  - Chemin : `backend/target/backend-1.0.0.jar` (`49,97 MiB`)
+  - Empreinte MD5 : `60710bdefe1127d9b399b5f807357a56`
+  - URL : `http://localhost:8080/job/DevOps-AppGestionDesProjets/2/artifact/backend/target/backend-1.0.0.jar`
 
 ---
 
@@ -206,6 +233,6 @@ Lors des premiers essais, `ngrok` échouait à se connecter à `connect.ngrok-ag
 - [x] Les 5 stages réussis (tests JUnit H2 : `1/1` passé)
 - [x] Artefact JAR archivé et accessible (`backend/target/backend-1.0.0.jar`, `49,97 MiB`)
 - [x] Webhook GitHub configuré avec URL publique `ngrok` (`728981190`)
-- [x] Livraison webhook GitHub vérifiée (`ping` HTTP `200`)
-- [ ] Déclenchement automatique d'un build Jenkins suite à un `git push` *(en cours de test)*
+- [x] Livraison webhook GitHub vérifiée (`ping` HTTP `200` et `push` HTTP `200`)
+- [x] Déclenchement automatique d'un build Jenkins suite à un `git push` (Build `#2` — `SUCCESS`, `1 min 15 sec`)
 - [x] Documentation `docs/TP1-DEVOPS.md` mise à jour avec les preuves réelles vérifiées
