@@ -89,6 +89,19 @@ pipeline {
                 echo 'Docker image pushed to Docker Hub successfully'
             }
         }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                            bat 'mvn sonar:sonar -Dsonar.projectKey=devops-backend -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
+                        }
+                    }
+                }
+                echo 'SonarQube analysis completed successfully'
+            }
+        }
     }
 
     post {
