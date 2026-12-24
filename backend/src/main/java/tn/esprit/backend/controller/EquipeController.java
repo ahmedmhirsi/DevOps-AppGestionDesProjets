@@ -2,6 +2,8 @@ package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.EquipeDTO;
+import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.entity.Equipe;
 import tn.esprit.backend.service.IEquipeService;
 
@@ -10,19 +12,36 @@ import java.util.List;
 @RestController
 @RequestMapping("/equipe")
 @AllArgsConstructor
-@CrossOrigin("*")
+@CrossOrigin(origins = "http://localhost:4200")
 public class EquipeController {
 
     IEquipeService equipeService;
 
     @PostMapping("/add")
-    public Equipe addEquipe(@RequestBody Equipe equipe) {
-        return equipeService.addEquipe(equipe);
+    public Equipe addEquipe(@RequestBody EquipeDTO dto) {
+        return equipeService.addEquipe(toEntity(dto));
     }
 
     @PutMapping("/update")
-    public Equipe updateEquipe(@RequestBody Equipe equipe) {
-        return equipeService.updateEquipe(equipe);
+    public Equipe updateEquipe(@RequestBody EquipeDTO dto) {
+        return equipeService.updateEquipe(toEntity(dto));
+    }
+
+    private Equipe toEntity(EquipeDTO dto) {
+        Entreprise entreprise = null;
+        if (dto.getEntreprise() != null) {
+            entreprise = Entreprise.builder()
+                    .id(dto.getEntreprise().getId())
+                    .nom(dto.getEntreprise().getNom())
+                    .adresse(dto.getEntreprise().getAdresse())
+                    .build();
+        }
+        return Equipe.builder()
+                .id(dto.getId())
+                .nom(dto.getNom())
+                .specialite(dto.getSpecialite())
+                .entreprise(entreprise)
+                .build();
     }
 
     @DeleteMapping("/delete/{id}")

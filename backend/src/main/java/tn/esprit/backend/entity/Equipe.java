@@ -24,6 +24,7 @@ public class Equipe {
     private Entreprise entreprise;
 
     @JsonIgnore
+    @Builder.Default
     @ManyToMany
     private List<Projet> projets = new ArrayList<>();
 }
