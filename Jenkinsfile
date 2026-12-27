@@ -60,8 +60,8 @@ pipeline {
                 timeout(time: 5, unit: 'MINUTES') {
                     waitForQualityGate abortPipeline: true
                 }
+                echo 'Quality Gate completed'
             }
-            echo 'Quality Gate completed'
         }
 
         stage('Docker Image Build') {
