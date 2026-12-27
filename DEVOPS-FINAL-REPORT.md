@@ -9,27 +9,30 @@
 ## 1. Project Architecture & Technologies
 
 - **Frontend:** Angular 22 (`frontend/`), multi-stage `node:22-alpine` -> `nginx:alpine` (`mhirsiahmed/devops-frontend:1.0.0`), Nginx SPA routing + `/api/` reverse proxy to `http://backend-service:8080/`.
-- **Backend:** Spring Boot 4.1.0 (`backend/`), JDK 21, Maven 3.9.16 wrapper, multi-stage `maven:3.9.9-eclipse-temurin-21` -> `eclipse-temurin:21-jre-alpine` (`mhirsiahmed/devops-backend:1.0.0`), H2 for unit tests, MySQL 8.0 for runtime.
+- **Backend:** Spring Boot 4.1.0 (`backend/`), JDK 21, Maven 3.9.16 wrapper, multi-stage `maven:3.9.9-eclipse-temurin-21` -> `eclipse-temurin:21-jre-alpine` (`mhirsiahmed/devops-backend:1.0.0`), H2 for tests, MySQL 8.0 for runtime.
 - **Database:** MySQL 8.0 (`mysql:8.0`) in Kubernetes with `PersistentVolume` (`mysql-pv`, `1Gi`, `ReadWriteOnce`, `hostPath: /data/mysql`) and `PersistentVolumeClaim` (`mysql-pvc`).
-- **CI/CD & Code Quality:** Jenkins `2.580.3` Declarative Pipeline (`Jenkinsfile`) + SonarQube `v26.12.0.136340` (`sonar-maven-plugin:5.1.0.4751`).
+- **CI/CD & Code Quality:** Jenkins `2.580.3` Declarative Pipeline (`Jenkinsfile`) + SonarQube `v26.12.0.136340` (`sonar-maven-plugin:5.1.0.4751`, `jacoco-maven-plugin:0.8.12`).
 - **Orchestration:** Kubernetes on Minikube `v1.39.0` (Kubernetes `v1.37.0`), namespace `devops`.
 
 ---
 
-## 2. Jenkins Pipeline & SonarQube Integration
+## 2. Testing, JaCoCo Coverage & SonarQube Integration
 
-- **8 Stages in `Jenkinsfile`:** `Checkout` -> `Build` -> `Test` -> `SonarQube Analysis` -> `Quality Gate` -> `Docker Image Build` -> `Docker Hub Push` -> `Archive`.
-- **Key Fix (`51722a3`):** Moved `echo 'Quality Gate completed'` inside `steps {}` in `stage('Quality Gate')` alongside `waitForQualityGate abortPipeline: true`.
-- **Runtime Status:**
-  - `backend/mvnw.cmd test`: `Tests run: 1, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS`.
-  - Jenkins `2.580.3` started on `http://localhost:8088` (blocked at login page — requires user credentials).
-  - SonarQube `http://localhost:9000` is UP; project `DevOps-AppGestionDesProjets` has `0` new issues and `0.0%` duplications, but Quality Gate is `Failed` due to `0.0%` coverage on new code (`< 80.0%`). Webhook creation (`http://host.docker.internal:8088/sonarqube-webhook/`) is blocked by SonarQube SSRF validation (`sonar.validateWebhooks.allowedAddresses`).
+- **Unit & Integration Tests (`backend/mvnw.cmd test`):**
+  - `BackendApplicationTests` (1 test), `ServiceTests` (3 Mockito tests), `ControllerIntegrationTests` (2 MockMvc+H2 tests) -> **6/6 passed** (`0` failures, `0` errors, `0` skipped).
+  - **JaCoCo (`0.8.12`):** `target/site/jacoco/jacoco.xml` generated with **88.89% line coverage** (`88` covered, `11` missed), exceeding the 80% Quality Gate threshold.
+- **SonarQube (`http://localhost:9000`):**
+  - `sonar.validateWebhooks.allowedAddresses` updated with `192.168.0.0/16` and `172.16.0.0/12`.
+  - Webhook `Jenkins` (`http://host.docker.internal:8088/sonarqube-webhook/`) created and saved.
+- **Jenkins (`http://localhost:8088`):**
+  - Jenkins `2.580.3` running on port `8088`; `Jenkinsfile` syntax fixed (`51722a3`).
+  - Pipeline execution blocked at `/login?from=%2F` awaiting user sign-in.
 
 ---
 
 ## 3. Kubernetes Architecture & Runtime Evidence (Atelier 8)
 
-All resources deployed and verified in namespace `devops`:
+All resources deployed and runtime-validated in namespace `devops`:
 
 | Resource | Name | Details / Runtime Evidence |
 |---|---|---|
@@ -57,24 +60,10 @@ kubectl apply -f k8s/namespace.yaml -f k8s/spring-config.yaml -f k8s/spring-secr
 
 # 3. Verify pods, PV/PVC, and services
 kubectl get pv,pvc,pods,deployments,services -n devops
-
-# 4. Access services in browser
-d:\devops\minikube.exe service frontend-service --url -n devops
-d:\devops\minikube.exe service backend-service --url -n devops
 ```
 
 ---
 
-## 5. Git Commits (Branch `feat/jenkins-ci-cd`)
+## 5. Remaining Blocker
 
-- `51722a3` — `fix(ci): move Quality Gate echo inside steps block in Jenkinsfile`
-- `f2274ec` — `fix(k8s): add mysql PV, clean backend env, and add frontend /api proxy`
-- `e3ba81f` — `docs: update DEVOPS-PROJECT-STATUS.md with validation evidence`
-- Plus the documentation update commit for `Kubernetes-Runtime-Validation-Report.md`, `Jenkins-Runtime-Validation-Report.md`, `DEVOPS-PROJECT-STATUS.md`, and `DEVOPS-FINAL-REPORT.md`.
-
----
-
-## 6. Remaining Blockers
-
-1. **Jenkins Pipeline Execution**: Requires logging into Jenkins at `http://localhost:8088` (and configuring `sonar.validateWebhooks.allowedAddresses` or Ngrok for the SonarQube webhook).
-2. **SonarQube Quality Gate**: Fails at `0.0%` coverage unless unit test coverage (`>= 80%`) with JaCoCo is added or the Quality Gate threshold is adjusted.
+- **Jenkins Sign-In (`http://localhost:8088`)**: Log in to Jenkins, verify credentials/tools, and click **Build Now** on `DevOps-AppGestionDesProjets` (`*/feat/jenkins-ci-cd`) to complete the live 8-stage pipeline run.
