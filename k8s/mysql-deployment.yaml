@@ -1,4 +1,17 @@
 apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: mysql-pv
+spec:
+  storageClassName: manual
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  hostPath:
+    path: /data/mysql
+---
+apiVersion: v1
 kind: Secret
 metadata:
   name: mysql-secret
@@ -6,7 +19,7 @@ metadata:
 type: Opaque
 stringData:
   mysql-root-password: root
-  mysql-database: test_db
+  mysql-database: springdb
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -14,6 +27,7 @@ metadata:
   name: mysql-pvc
   namespace: devops
 spec:
+  storageClassName: manual
   accessModes:
     - ReadWriteOnce
   resources:
