@@ -24,12 +24,12 @@ pipeline {
             }
         }
 
-        stage('Clean') {
+        stage('Build') {
             steps {
                 dir('backend') {
-                    bat 'mvn clean'
+                    bat 'mvn clean package -DskipTests'
                 }
-                echo 'Clean completed successfully'
+                echo 'Build completed successfully'
             }
         }
 
@@ -42,20 +42,26 @@ pipeline {
             }
         }
 
-        stage('Package') {
+        stage('SonarQube Analysis') {
             steps {
                 dir('backend') {
-                    bat 'mvn package -DskipTests'
+                    withSonarQubeEnv('SonarQube') {
+                        withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
+                            bat 'mvn sonar:sonar -Dsonar.projectKey=DevOps-AppGestionDesProjets -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
+                        }
+                    }
                 }
-                echo 'Package completed successfully'
+                echo 'SonarQube analysis completed successfully'
             }
         }
 
-        stage('Archive') {
+        stage('Quality Gate') {
             steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', allowEmptyArchive: false, fingerprint: true
-                echo 'Artifact archived'
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
+            echo 'Quality Gate completed'
         }
 
         stage('Docker Image Build') {
@@ -90,16 +96,10 @@ pipeline {
             }
         }
 
-        stage('SonarQube Analysis') {
+        stage('Archive') {
             steps {
-                dir('backend') {
-                    withSonarQubeEnv('SonarQube') {
-                        withCredentials([string(credentialsId: 'sonarqube-token', variable: 'SONAR_TOKEN')]) {
-                            bat 'mvn sonar:sonar -Dsonar.projectKey=DevOps-AppGestionDesProjets -Dsonar.host.url=http://localhost:9000 -Dsonar.token=%SONAR_TOKEN%'
-                        }
-                    }
-                }
-                echo 'SonarQube analysis completed successfully'
+                archiveArtifacts artifacts: 'backend/target/*.jar', allowEmptyArchive: false, fingerprint: true
+                echo 'Artifact archived'
             }
         }
     }
